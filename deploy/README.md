@@ -40,5 +40,9 @@ sudo systemctl daemon-reload && sudo systemctl enable --now dojo-collector.timer
 
   E `AULAS_PLANO_REPO=/var/lib/dojo/aulas-plano` no `dojo.env`. Depois de atualizar o
   `deploy/dojo-collector.service`, copie de novo para `/etc/systemd/system/` e rode `sudo systemctl daemon-reload`.
+- SEMANA (decisão 22): no Google Calendar, em Configurações da agenda → "Endereço secreto no formato iCal", copie
+  a URL de cada agenda para `/etc/dojo/agenda.json` (modelo em `collector/agenda.example.json`), legível pelo
+  coletor (`sudo install -o root -g dojo -m 640 agenda.json /etc/dojo/agenda.json`), e
+  `AGENDA_PATH=/etc/dojo/agenda.json` no `dojo.env`. Se uma URL vazar, gere outra no mesmo lugar ("Redefinir").
 - O token do GitHub expira: quando o rodapé da página disser que o GitHub falhou, gere outro e troque em
   `/etc/dojo/dojo.env`.

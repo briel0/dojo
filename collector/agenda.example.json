@@ -1,0 +1,12 @@
+{
+ "agendas": [
+  { "chave": "sumo", "nome": "Sumo", "cor": "#B76CFF", "destaque": true,
+    "ics": "https://calendar.google.com/calendar/ical/<id da agenda>/private-<chave secreta>/basic.ics" },
+  { "chave": "aulas", "nome": "Aulas", "cor": "#3D7BFF",
+    "ics": "https://calendar.google.com/calendar/ical/<id da agenda>/private-<chave secreta>/basic.ics" },
+  { "chave": "treino", "nome": "Treino", "cor": "#FFB000",
+    "ics": "https://calendar.google.com/calendar/ical/<id da agenda>/private-<chave secreta>/basic.ics" },
+  { "chave": "pessoal", "nome": "Pessoal", "cor": "#C9C9D2",
+    "ics": "https://calendar.google.com/calendar/ical/<id da agenda>/private-<chave secreta>/basic.ics" }
+ ]
+}

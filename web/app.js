@@ -5,7 +5,7 @@ const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', '
 const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 const SOURCE_NAMES = {
   github: 'GitHub', codeforces: 'Codeforces', grub: 'GRUB', workout: 'Treinos', teaching: 'Aulas', foryou: 'For you',
-  aulas: 'Planejamento das aulas',
+  aulas: 'Planejamento das aulas', agenda: 'Agendas',
 };
 // Atividades que pintam a célula, na ordem em que a dividem (decisões 3 e 4). A aula não pinta:
 // vira um quadradinho discreto no meio da célula (decisão 16).
@@ -89,6 +89,8 @@ function render(data) {
   renderGrub(data);
   renderAulas(data);
   setInterval(() => renderAulas(data), 60000); // a aula de hoje sai do card quando acaba
+  renderSemana(data);
+  setInterval(() => renderSemana(data), 60000); // o marcador "agora" e o próximo compromisso andam com o relógio
   renderFooter(data);
 }
 
@@ -404,6 +406,213 @@ function renderAulas(data) {
   }
   box.hidden = false;
   document.getElementById('foryou').hidden = false;
+}
+
+/**
+ * SEMANA (decisão 22): a semana de segunda a domingo numa tabela, com os dias nas colunas e PRAZOS (eventos
+ * de dia inteiro), MANHÃ (até 12h), TARDE (até 18h) e NOITE nas linhas. Cada compromisso cai no período em
+ * que começa. Hoje tem a coluna destacada e um marcador "agora"; o que já passou fica apagado. Tudo pelo
+ * relógio de Brasília, redesenhado a cada minuto.
+ */
+const PERIODS = [['MANHÃ', 0, 12 * 60], ['TARDE', 12 * 60, 18 * 60], ['NOITE', 18 * 60, 24 * 60]];
+const SEM_DAYS = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
+const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+const nowMinutesBR = () => {
+  const [h, m] = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).split(':');
+  return Number(h) * 60 + Number(m);
+};
+const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const startOf = (item) => new Date(`${item.dia}T${item.inicio}:00-03:00`);
+const endOf = (item) => new Date(`${item.fim_dia || item.dia}T${item.fim}:00-03:00`);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function agendaColors(agenda) {
+  return Object.fromEntries(agenda.agendas.map((item) => [item.chave, item.cor]));
+}
+
+function semItem(item, color, done) {
+  const node = el('div', done ? 'sem-it done' : 'sem-it');
+  node.style.setProperty('--c', color || 'var(--muted)');
+  node.append(el('time', '', `${item.inicio}–${item.fim}`), el('b', '', item.titulo));
+  if (item.local) node.title = item.local;
+  return node;
+}
+
+function semDeadline(item, color) {
+  const node = el('div', 'sem-it deadline');
+  node.style.setProperty('--c', color || 'var(--muted)');
+  node.append(el('b', '', item.titulo));
+  return node;
+}
+
+function renderSemana(data) {
+  const agenda = data.agenda;
+  const card = document.getElementById('semana');
+  if (!agenda || !agenda.agendas || agenda.agendas.length === 0) return;
+  const colors = agendaColors(agenda);
+  const today = todayBR();
+  const todayDate = parseDay(today);
+  const monday = addDays(todayDate, -((todayDate.getUTCDay() + 6) % 7));
+  const now = nowMinutesBR();
+  const days = SEM_DAYS.map((name, i) => {
+    const iso = isoDay(addDays(monday, i));
+    return { name, iso, kind: iso === today ? 'today' : iso < today ? 'past' : '' };
+  });
+
+  const legend = document.getElementById('semana-legend');
+  legend.replaceChildren();
+  for (const item of agenda.agendas) {
+    const li = el('li');
+    const swatch = el('span', 'swatch');
+    swatch.style.background = item.cor;
+    li.append(swatch, item.nome.toLowerCase());
+    legend.append(li);
+  }
+  const prazo = el('li');
+  const diamond = el('span', 'swatch deadline');
+  diamond.style.setProperty('--c', 'var(--muted)');
+  prazo.append(diamond, 'prazo');
+  legend.append(prazo);
+
+  const head = (day) => {
+    const node = el('div', `sem-day ${day.kind}`);
+    node.append(el('span', '', day.kind === 'today' ? 'HOJE' : day.name), el('small', '', ddmm(day.iso)));
+    return node;
+  };
+  const deadlines = (day) => (agenda.prazos || []).filter((item) => item.dia === day.iso)
+    .map((item) => semDeadline(item, colors[item.agenda]));
+  const period = (day, p) => {
+    const [, from, to] = PERIODS[p];
+    const events = (agenda.eventos || []).filter((item) => item.dia === day.iso
+      && minutesOf(item.inicio) >= from && minutesOf(item.inicio) < to);
+    const nodes = [];
+    let marked = !(day.kind === 'today' && now >= from && now < to);
+    for (const item of events) {
+      if (!marked && minutesOf(item.inicio) > now) {
+        nodes.push(el('div', 'sem-now', 'AGORA'));
+        marked = true;
+      }
+      const done = day.kind === 'past' || endOf(item) <= Date.now();
+      nodes.push(semItem(item, colors[item.agenda], done));
+    }
+    if (!marked) nodes.push(el('div', 'sem-now', 'AGORA'));
+    return nodes;
+  };
+
+  // Tabela (tela larga). A linha PRAZOS só aparece se houver prazo na semana
+  const table = document.getElementById('semana-tbl');
+  table.replaceChildren(el('div'));
+  days.forEach((day) => table.append(head(day)));
+  const rows = [];
+  if (days.some((day) => deadlines(day).length)) rows.push(['PRAZOS', deadlines]);
+  PERIODS.forEach(([name], p) => rows.push([name, (day) => period(day, p)]));
+  for (const [name, cells] of rows) {
+    table.append(el('div', 'sem-row', name));
+    for (const day of days) {
+      const cell = el('div', `sem-cell ${day.kind}`);
+      cell.append(...cells(day));
+      table.append(cell);
+    }
+  }
+
+  // Celular: um bloco por dia, de hoje até domingo
+  const mobile = document.getElementById('semana-mob');
+  mobile.replaceChildren();
+  for (const day of days.filter((d) => d.kind !== 'past')) {
+    const block = el('div', 'sem-mday');
+    block.append(head(day));
+    const parts = [['PRAZOS', deadlines(day)], ...PERIODS.map(([name], p) => [name, period(day, p)])]
+      .filter(([, nodes]) => nodes.length);
+    if (parts.length === 0) parts.push(['', [el('span', 'sem-free', 'livre')]]);
+    for (const [name, nodes] of parts) {
+      const row = el('div', 'sem-mrow');
+      const list = el('div', 'sem-list');
+      list.append(...nodes);
+      row.append(el('div', 'sem-row', name), list);
+      block.append(row);
+    }
+    mobile.append(block);
+  }
+  card.hidden = false;
+  renderAgendaBoxes(data);
+}
+
+function whenLabel(iso) {
+  const date = parseDay(iso);
+  return `${WEEKDAYS[date.getUTCDay()]} ${ddmm(iso)}`;
+}
+
+function untilLong(target) {
+  const ms = target - Date.now();
+  if (ms < DAY_MS) return `em ${untilText(ms)}`;
+  const days = Math.round(ms / DAY_MS);
+  return `em ${plural(days, 'dia', 'dias')}`;
+}
+
+function agendaRows(list, items, colors) {
+  list.replaceChildren();
+  for (const item of items) {
+    const row = el('li');
+    const name = el('span', 'foryou-name');
+    const dot = el('span', 'dot');
+    dot.style.setProperty('--c', colors[item.agenda] || 'var(--muted)');
+    name.append(dot, item.titulo);
+    row.append(name, el('span', 'foryou-when muted', `${whenLabel(item.dia)} · ${item.inicio}`));
+    list.append(row);
+  }
+}
+
+/** As caixinhas do "For you": o próximo compromisso de qualquer agenda e a agenda marcada como destaque. */
+function renderAgendaBoxes(data) {
+  const agenda = data.agenda;
+  const colors = agendaColors(agenda);
+  const names = Object.fromEntries(agenda.agendas.map((item) => [item.chave, item.nome]));
+  const upcoming = (agenda.eventos || []).filter((item) => startOf(item) > Date.now());
+
+  const box = document.getElementById('rec-agenda');
+  if (upcoming.length) {
+    const [next] = upcoming;
+    const today = todayBR();
+    document.getElementById('agenda-when').textContent =
+      `${next.dia === today ? 'HOJE' : SEM_DAYS[(parseDay(next.dia).getUTCDay() + 6) % 7]} ${next.inicio}`;
+    document.getElementById('agenda-title').textContent = next.titulo;
+    document.getElementById('agenda-why').textContent =
+      [untilLong(startOf(next)), next.local, names[next.agenda]].filter(Boolean).join(' · ');
+    agendaRows(document.getElementById('agenda-list'), upcoming.slice(1, 4), colors);
+    box.hidden = false;
+  } else box.hidden = true;
+
+  const featured = agenda.agendas.find((item) => item.destaque);
+  const focus = document.getElementById('rec-destaque');
+  if (!featured) {
+    focus.hidden = true;
+  } else {
+    focus.style.setProperty('--rec-color', featured.cor);
+    document.getElementById('rec-destaque-title').textContent = featured.nome.toUpperCase();
+    document.getElementById('destaque-src').textContent = `AGENDA ${featured.nome.toUpperCase()}`;
+    const today = todayBR();
+    const deadline = (agenda.prazos || []).find((item) => item.agenda === featured.chave && item.dia >= today);
+    if (deadline) {
+      document.getElementById('destaque-when').textContent = whenLabel(deadline.dia);
+      document.getElementById('destaque-title').textContent = deadline.titulo;
+      document.getElementById('destaque-why').textContent = deadline.dia === today
+        ? 'hoje, até 23:59' : `${untilLong(new Date(`${deadline.dia}T23:59:00-03:00`))} · até 23:59`;
+    } else {
+      document.getElementById('destaque-when').textContent = 'SEM PRAZO';
+      document.getElementById('destaque-title').textContent = '';
+      document.getElementById('destaque-why').textContent = 'nenhum prazo nas próximas semanas';
+    }
+    agendaRows(document.getElementById('destaque-list'),
+      upcoming.filter((item) => item.agenda === featured.chave).slice(0, 3), colors);
+    focus.hidden = false;
+  }
+  if (!box.hidden || !focus.hidden) document.getElementById('foryou').hidden = false;
 }
 
 fetch('activity.json', { cache: 'no-store' })

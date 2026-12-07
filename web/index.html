@@ -47,6 +47,16 @@
     </div>
   </section>
 
+  <!-- Decisão 22: a semana em tabela, dias nas colunas e períodos nas linhas. Sem agendas, fica escondido -->
+  <section class="card" id="semana" aria-labelledby="semana-title" hidden>
+    <div class="card-head">
+      <h2 id="semana-title" class="card-title">SEMANA</h2>
+      <ul class="legend" id="semana-legend" aria-label="Agendas"></ul>
+    </div>
+    <div class="sem-tbl" id="semana-tbl"></div>
+    <div class="sem-mob" id="semana-mob"></div>
+  </section>
+
   <section class="card" id="foryou" aria-labelledby="foryou-title" hidden>
     <div class="card-head">
       <h2 id="foryou-title" class="card-title">FOR YOU</h2>
@@ -93,7 +103,35 @@
           <span class="rec-why" id="aula-why"></span>
         </div>
         <ol class="aula-list" id="aula-list"></ol>
-      </article>    </div>
+      </article>
+      <!-- Decisão 22: o próximo compromisso de qualquer agenda e a agenda em destaque (prazo mais perto) -->
+      <article class="rec" id="rec-agenda" style="--rec-color: var(--text)" aria-labelledby="rec-agenda-title" hidden>
+        <div class="slot-head">
+          <h3 class="slot-name" id="rec-agenda-title">AGENDA</h3>
+          <span class="slot-src">TODAS AS AGENDAS</span>
+        </div>
+        <div class="rec-pick">
+          <span class="rec-label">PRÓXIMO COMPROMISSO <span class="accent" aria-hidden="true">▸</span></span>
+          <span class="rec-tag" id="agenda-when">—</span>
+          <span class="rec-title" id="agenda-title"></span>
+          <span class="rec-why" id="agenda-why"></span>
+        </div>
+        <ol class="foryou-list agenda-list" id="agenda-list"></ol>
+      </article>
+      <article class="rec" id="rec-destaque" aria-labelledby="rec-destaque-title" hidden>
+        <div class="slot-head">
+          <h3 class="slot-name" id="rec-destaque-title">—</h3>
+          <span class="slot-src" id="destaque-src"></span>
+        </div>
+        <div class="rec-pick">
+          <span class="rec-label">PRAZO MAIS PERTO <span class="accent" aria-hidden="true">▸</span></span>
+          <span class="rec-tag" id="destaque-when">—</span>
+          <span class="rec-title" id="destaque-title"></span>
+          <span class="rec-why" id="destaque-why"></span>
+        </div>
+        <ol class="foryou-list agenda-list" id="destaque-list"></ol>
+      </article>
+    </div>
   </section>
 
   <section class="slots" aria-label="Próximas seções">

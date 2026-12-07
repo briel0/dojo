@@ -16,6 +16,8 @@ import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
+from agenda import agenda_section
+
 # Brasília sem horário de verão (abolido em 2019): um deslocamento fixo dispensa a base de fusos, que o
 # Python não traz no Windows. Dados anteriores a 2019 poderiam cair no dia errado perto da meia-noite.
 BRT = timezone(timedelta(hours=-3), "America/Sao_Paulo")
@@ -411,10 +413,22 @@ def main() -> int:
             status["aulas"] = {"ok": False, "error": f"{error.__class__.__name__}: {error}"[:300]}
         if not status["aulas"]["ok"]:
             print(f"aulas: {status['aulas']['error']}", file=sys.stderr)
+    # Card SEMANA (decisão 22): as agendas em iCal, de um arquivo fora do repositório (as URLs secretas são
+    # credenciais). Sem ele, o card não aparece. Uma agenda que falha mantém o que veio dela na coleta anterior.
+    if os.environ.get("AGENDA_PATH"):
+        try:
+            data["agenda"], errors = agenda_section(os.environ["AGENDA_PATH"], ROOT, end, last_run.get("agenda"))
+            status["agenda"] = {"ok": not errors} | ({"error": "; ".join(errors)[:300]} if errors else {})
+        except Exception as error:  # noqa: BLE001 - arquivo de agendas ilegível: mantém o card anterior
+            if last_run.get("agenda"):
+                data["agenda"] = last_run["agenda"]
+            status["agenda"] = {"ok": False, "error": f"{error.__class__.__name__}: {error}"[:300]}
+        if not status["agenda"]["ok"]:
+            print(f"agenda: {status['agenda']['error']}", file=sys.stderr)
     write_atomically(output, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
     print(f"{output}: {len(days)} dias com atividade; " + ", ".join(
         f"{source} {'ok' if status[source]['ok'] else 'FALHOU'}" for source in SOURCES))
-    checked = [source for source in status if source in counts or source in ("foryou", "aulas")]
+    checked = [source for source in status if source in counts or source in ("foryou", "aulas", "agenda")]
     return 0 if all(status[source]["ok"] for source in checked) else 1
 
 

@@ -427,8 +427,8 @@ a:hover { color: var(--workout-hover); }
 /* Título em Big Shoulders Text, o corte da família feito para tamanhos pequenos (o Display a 15px e peso 800
    embolava as letras); horário maior e mais claro que o --muted, porque fica sobre o fundo tingido do card */
 .sem-it { padding: 6px 8px 7px; background: color-mix(in srgb, var(--c) 12%, var(--bg)); border-left: 3px solid var(--c); }
-.sem-it time { display: block; margin-bottom: 3px; font-size: 11px; color: #C4C4CE; letter-spacing: .02em; }
-.sem-it time strong { font-size: 14px; font-weight: 500; color: var(--text); }
+/* Horário inteiro no mesmo tamanho, na cor de destaque do dojo (a do AGORA), para não se confundir com o título */
+.sem-it time { display: block; margin-bottom: 3px; font-size: 14px; font-weight: 500; color: var(--workout); letter-spacing: .02em; }
 .sem-it b { display: block; font-family: 'Big Shoulders Text', var(--display); font-weight: 700; font-size: 17px; letter-spacing: .03em; line-height: 1.15; overflow-wrap: anywhere; }
 .sem-it.done { opacity: .45; }
 .sem-it.deadline { background: none; border-left: 0; padding-left: 0; display: flex; gap: 6px; align-items: baseline; }

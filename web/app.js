@@ -439,10 +439,7 @@ function agendaColors(agenda) {
 function semItem(item, color, done) {
   const node = el('div', done ? 'sem-it done' : 'sem-it');
   node.style.setProperty('--c', color || 'var(--muted)');
-  // O início em destaque (é o que se procura na semana); o fim menor, ao lado
-  const when = el('time');
-  when.append(el('strong', '', item.inicio), `–${item.fim}`);
-  node.append(when, el('b', '', item.titulo));
+  node.append(el('time', '', `${item.inicio}–${item.fim}`), el('b', '', item.titulo));
   if (item.local) node.title = item.local;
   return node;
 }

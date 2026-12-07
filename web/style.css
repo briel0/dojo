@@ -202,8 +202,8 @@ a:hover { color: var(--workout-hover); }
   letter-spacing: 0.02em;
 }
 
-/* "For you" (decisão 17): o card é um contêiner de caixinhas, uma por recomendação, no estilo dos
-   blocos "EM BREVE". A borda de cima de cada caixinha tem a cor da atividade (--rec-color) */
+/* "For you" (decisão 17): o card é um contêiner de caixinhas, uma por recomendação, no estilo das
+   antigas caixinhas "EM BREVE" (removidas na decisão 23). A borda de cima de cada caixinha tem a cor da atividade (--rec-color) */
 .foryou-src { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); }
 
 .recs {
@@ -369,36 +369,9 @@ a:hover { color: var(--workout-hover); }
 #rec-grub .rec-title:hover { color: #ede53a; }
 #grub-list li.is-me .foryou-name, #grub-list li.is-me .foryou-since { color: #ede53a; }
 
-.slots {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 4px;
-}
-
-.slot {
-  background: var(--surface);
-  border-top: 3px solid var(--border);
-  padding: 16px 20px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 120px;
-}
-
 .slot-head { display: flex; justify-content: space-between; align-items: baseline; }
 .slot-name { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: 0.08em; }
 .slot-src { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); }
-
-.slot-soon {
-  height: 44px;
-  border: 1px dashed var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.06em;
-}
 
 .footer { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; line-height: 1.7; }
 .footer .error { color: var(--workout); }
